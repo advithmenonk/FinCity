@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Financity</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header class="header-nav">
+        <div class="logo">Financity</div>
+        <div class="nav-links">
+            <a href="#">Dashboard</a>
+            <a href="#">Settings</a>
+            <a href="#">Logout</a>
+        </div>
+    </header>
+
+    <main class="city-container">
+        <div class="time-controls">
+            <button>&lt; Previous</button>
+            <span class="month-label">Monthly</span>
+            <button>Next &gt;</button>
+        </div>
+        <div class="visualization-wrapper">
+            <canvas id="cityChart"></canvas>
+            <div class="legend-container">
+                </div>
+        </div>
+    </main>
+    
+    <footer>
+        <p>&copy; 2024 Financity. All rights reserved.</p>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="main.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinCity</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Michroma&display=swap');
+
+        body {
+            font-family: 'Michroma', sans-serif;
+            background-image: linear-gradient(to bottom, #1a0c1b, #000000);
+            color: #d1d5db;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden; /* Prevent horizontal scroll due to wider elements */
+        }
+
+        /* Modal styling */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.75);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 50;
+        }
+
+        .modal-content {
+            background-color: #1a1f2c;
+            padding: 2.5rem;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            max-width: 400px;
+            width: 90%;
+            position: relative;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            cursor: pointer;
+            color: #d1d5db;
+            font-size: 1.5rem;
+        }
+
+        /* Header layout classes for responsiveness */
+        .header-logged-out {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            align-items: center;
+        }
+
+        .header-logged-in {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            align-items: center;
+        }
+
+        /* Building visualization styles */
+        .building-container {
+            position: relative;
+            display: flex;
+            align-items: flex-end; /* Align buildings to the bottom */
+            justify-content: center;
+            height: 500px; /* Adjust height as needed */
+            gap: 3rem; /* Increased gap for a more spaced-out city */
+            padding-bottom: 2rem;
+            width: 90%; /* Occupy more screen width */
+            max-width: 1300px; /* Limit maximum width */
+            margin-top: 50px; /* Push buildings down slightly */
+        }
+        
+        .building-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.3s ease-in-out;
+            flex-shrink: 0; /* Prevent buildings from shrinking on smaller screens */
+        }
+
+        .building-wrapper:hover {
+            transform: translateY(-8px) scale(1.05);
+        }
+
+        /* Base building block - pixel art style */
+        .building-block {
+            width: 80px; /* Wider for more pixel detail */
+            position: relative;
+            transition: height 0.5s ease-in-out;
+            /* No rounded corners, sharp pixel edges */
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.4),
+                        inset 0 0 8px rgba(255, 255, 255, 0.05); /* Subtle inner glow */
+            z-index: 1;
+            /* Pixelated windows - using linear gradients for stripe effect */
+            background-size: 100% 20px; /* Adjust height of window "rows" */
+            background-repeat: repeat-y;
+            background-position: 0 0;
+        }
+
+        /* Building specific colors for windows and structure */
+        .savings-color { background-color: #3b5a8e; } /* Darker blue for structure */
+        .groceries-color { background-color: #407e54; } /* Darker green */
+        .transport-color { background-color: #a33b3b; } /* Darker red */
+        .utilities-color { background-color: #7b529a; } /* Darker purple */
+        .housing-color { background-color: #b7b742; } /* Darker yellow */
+        .debt-color { background-color: #333; } /* Darker grey */
+
+
+        /* Window colors (applied via linear-gradient) */
+        .savings-color .building-window-pattern { 
+            background-image: repeating-linear-gradient(to bottom, #3b5a8e, #3b5a8e 15px, rgba(255,255,0,0.7) 15px, rgba(255,255,0,0.7) 20px); 
+        }
+        .groceries-color .building-window-pattern { 
+            background-image: repeating-linear-gradient(to bottom, #407e54, #407e54 15px, rgba(255,255,0,0.7) 15px, rgba(255,255,0,0.7) 20px); 
+        }
+        .transport-color .building-window-pattern { 
+            background-image: repeating-linear-gradient(to bottom, #a33b3b, #a33b3b 15px, rgba(255,255,0,0.7) 15px, rgba(255,255,0,0.7) 20px); 
+        }
+        .utilities-color .building-window-pattern { 
+            background-image: repeating-linear-gradient(to bottom, #7b529a, #7b529a 15px, rgba(255,255,0,0.7) 15px, rgba(255,255,0,0.7) 20px); 
+        }
+        .housing-color .building-window-pattern { 
+            background-image: repeating-linear-gradient(to bottom, #b7b742, #b7b742 15px, rgba(255,255,0,0.7) 15px, rgba(255,255,0,0.7) 20px); 
+        }
+        .debt-color .building-window-pattern { 
+            background-image: repeating-linear-gradient(to bottom, #333, #333 15px, rgba(255,255,0,0.7) 15px, rgba(255,255,0,0.7) 20px); 
+        }
+
+        .building-window-pattern {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            /* Additional linear gradient for vertical separation */
+            background-image: 
+                linear-gradient(to right, transparent 20%, yellow 20%, yellow 25%, transparent 25%, transparent 75%, yellow 75%, yellow 80%, transparent 80%);
+            background-size: 100% 100%;
+        }
+
+
+        /* Flat rooftop with pixelated details */
+        .building-rooftop {
+            width: 80px; /* Match base width */
+            height: 20px; /* Height of the rooftop section */
+            background-color: #222; /* Darker color for roof */
+            position: relative;
+            z-index: 2;
+            margin-bottom: -5px; /* Overlap slightly with the base */
+            border-top: 2px solid #555; /* Highlight top edge */
+            box-shadow: inset 0 3px 5px rgba(0,0,0,0.3);
+            display: flex; /* For antenna placement */
+            justify-content: center;
+        }
+
+        .building-antenna {
+            position: absolute;
+            top: -10px; /* Extend above the roof */
+            width: 4px;
+            height: 15px;
+            background-color: #888;
+            z-index: 3;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .building-antenna::before {
+            content: '';
+            position: absolute;
+            top: -5px;
+            left: -4px;
+            width: 12px;
+            height: 4px;
+            background-color: #666;
+        }
+
+
+        /* Tooltip */
+        .tooltip {
+            position: absolute;
+            bottom: 105%;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: rgba(30, 30, 30, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 10px 15px;
+            font-size: 0.9rem;
+            color: #fff;
+            white-space: nowrap;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            z-index: 100;
+        }
+
+        .building-wrapper:hover .tooltip {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* Cloud animation and styling */
+        .cloud-group {
+            position: absolute;
+            top: 80px; /* Clouds brought down */
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 30px; 
+            z-index: 0; 
+            width: 100%; 
+            justify-content: center;
+        }
+
+        .cloud {
+            width: 200px; 
+            height: 100px;
+            background: #251a2d; 
+            border-radius: 50%;
+            box-shadow: 0 0 40px 15px rgba(255, 0, 0, 0.6),
+                        inset 0 0 20px 8px rgba(255, 0, 0, 0.4); 
+            position: relative;
+            filter: blur(2px); 
+            animation: cloud-float 10s ease-in-out infinite alternate; 
+        }
+
+        .cloud:nth-child(2) {
+            transform: scale(1.1) translateX(15px); 
+            animation-delay: 2s;
+            opacity: 0.9;
+        }
+        .cloud:nth-child(3) {
+            transform: scale(0.9) translateX(-10px);
+            animation-delay: 4s;
+            opacity: 0.8;
+        }
+
+
+        .cloud::before, .cloud::after {
+            content: '';
+            position: absolute;
+            background: #251a2d;
+            border-radius: 50%;
+            filter: blur(2px);
+            box-shadow: 0 0 35px 12px rgba(255, 0, 0, 0.6),
+                        inset 0 0 18px 7px rgba(255, 0, 0, 0.4);
+        }
+
+        .cloud::before {
+            width: 100px; 
+            height: 100px;
+            top: -40px;
+            left: 30px;
+        }
+
+        .cloud::after {
+            width: 130px; 
+            height: 130px;
+            top: -30px;
+            right: 30px;
+        }
+
+        @keyframes cloud-float {
+            from { transform: translateY(0px) translateX(0px); }
+            to { transform: translateY(10px) translateX(20px); }
+        }
+    </style>
+</head>
+
+<body>
+    <header class="w-full p-4 md:px-8 bg-black shadow-lg rounded-xl">
+        <div id="logged-out-header" class="header-logged-out">
+            <div class="flex-grow"></div> 
+            <div class="flex items-center space-x-2">
+                <img src="finicity-logo.png" alt="FinCity Logo" class="h-16 w-16">
+                <h1 class="text-3xl font-bold text-gray-100">FinCity</h1>
+            </div>
+            <nav class="flex space-x-4 flex-grow justify-end">
+                <button onclick="showModal('login')" class="bg-white hover:bg-gray-200 text-black font-bold py-2 px-4 rounded-full transition-colors">
+                    Login
+                </button>
+                <button onclick="showModal('signup')" class="bg-white hover:bg-gray-200 text-black font-bold py-2 px-4 rounded-full transition-colors">
+                    Signup
+                </button>
+            </nav>
+        </div>
+        <div id="logged-in-header" class="header-logged-in" style="display: none;">
+            <div class="flex items-center space-x-2">
+                <h1 id="user-greeting" class="text-xl font-bold text-gray-100"></h1>
+            </div>
+            <nav>
+                <button onclick="logout()" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-full transition-colors">
+                    Logout
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="w-full flex-grow flex flex-col items-center justify-center p-8 text-center">
+        </main>
+
+    <footer class="w-full text-center text-xs mt-auto mb-4 text-gray-600">
+        <span>©️ 2024 FinCity. All rights reserved.</span> | 
+        <a href="#" class="hover:underline">Privacy Policy</a> | 
+        <a href="#" class="hover:underline">Terms of Service</a>
+    </footer>
+
+    <div id="auth-modal" class="modal-overlay">
+        <div class="modal-content">
+            <span class="modal-close" onclick="closeModal()">&times;</span>
+            <h2 id="modal-title" class="text-2xl font-bold mb-6 text-center text-gray-100"></h2>
+            <form id="auth-form">
+                <div id="name-field" class="mb-4" style="display: none;">
+                    <label for="name" class="block text-sm font-medium text-gray-400 mb-1">Name</label>
+                    <input type="text" id="name" class="w-full px-4 py-2 rounded-lg bg-[#2a2f3c] border border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-200" placeholder="Your name">
+                </div>
+                <div class="mb-4">
+                    <label for="email" class="block text-sm font-medium text-gray-400 mb-1">Email</label>
+                    <input type="email" id="email" class="w-full px-4 py-2 rounded-lg bg-[#2a2f3c] border border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-200" placeholder="your@email.com">
+                </div>
+                <div class="mb-6">
+                    <label for="password" class="block text-sm font-medium text-gray-400 mb-1">Password</label>
+                    <input type="password" id="password" class="w-full px-4 py-2 rounded-lg bg-[#2a2f3c] border border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-200" placeholder="••••••••">
+                </div>
+                <button type="submit" id="modal-submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-full transition-colors">
+                    Submit
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // DOM elements
+        const mainContent = document.querySelector('main');
+        const loggedOutHeader = document.getElementById('logged-out-header');
+        const loggedInHeader = document.getElementById('logged-in-header');
+        const userGreeting = document.getElementById('user-greeting');
+        const modal = document.getElementById('auth-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalSubmit = document.getElementById('modal-submit');
+        const authForm = document.getElementById('auth-form');
+        const nameField = document.getElementById('name-field');
+        const nameInput = document.getElementById('name');
+        const emailInput = document.getElementById('email');
+
+        // State
+        let isLoggedIn = false;
+        let userName = '';
+
+        // Function to render the correct view
+        function renderApp() {
+            if (isLoggedIn) {
+                loggedOutHeader.style.display = 'none';
+                loggedInHeader.style.display = 'flex';
+                userGreeting.textContent = `Welcome, ${userName}`;
+                
+                // Dynamically load the dashboard content
+                mainContent.innerHTML = `
+                    <div class="w-full flex-grow flex flex-col items-center justify-center p-8">
+                        <div class="cloud-group">
+                            <div class="cloud"></div>
+                            <div class="cloud"></div>
+                            <div class="cloud"></div>
+                        </div>
+                        
+                        <div class="building-container max-w-full">
+                            
+                            <div class="building-wrapper">
+                                <div class="building-rooftop">
+                                    <div class="building-antenna"></div>
+                                </div>
+                                <div class="building-block savings-color" style="height: 300px;">
+                                    <div class="building-window-pattern savings-color"></div>
+                                </div>
+                                <div class="tooltip">
+                                    <div class="flex items-center space-x-1"><span class="h-2 w-2 rounded-full bg-blue-400"></span><span>Category: Savings</span></div>
+                                    <span>Total Saved: $5200</span>
+                                </div>
+                            </div>
+                            
+                            <div class="building-wrapper">
+                                <div class="building-rooftop">
+                                    <div class="building-antenna"></div>
+                                </div>
+                                <div class="building-block groceries-color" style="height: 120px;">
+                                     <div class="building-window-pattern groceries-color"></div>
+                                </div>
+                                <div class="tooltip">
+                                    <div class="flex items-center space-x-1"><span class="h-2 w-2 rounded-full bg-green-400"></span><span>Category: Groceries</span></div>
+                                    <span>Total Spent: $650</span>
+                                </div>
+                            </div>
+                            
+                            <div class="building-wrapper">
+                                <div class="building-rooftop">
+                                    <div class="building-antenna"></div>
+                                </div>
+                                <div class="building-block transport-color" style="height: 180px;">
+                                     <div class="building-window-pattern transport-color"></div>
+                                </div>
+                                <div class="tooltip">
+                                    <div class="flex items-center space-x-1"><span class="h-2 w-2 rounded-full bg-red-400"></span><span>Category: Transport</span></div>
+                                    <span>Total Spent: $900</span>
+                                </div>
+                            </div>
+                            
+                            <div class="building-wrapper">
+                                <div class="building-rooftop">
+                                    <div class="building-antenna"></div>
+                                </div>
+                                <div class="building-block utilities-color" style="height: 220px;">
+                                     <div class="building-window-pattern utilities-color"></div>
+                                </div>
+                                <div class="tooltip">
+                                    <div class="flex items-center space-x-1"><span class="h-2 w-2 rounded-full bg-purple-400"></span><span>Category: Utilities</span></div>
+                                    <span>Total Spent: $1100</span>
+                                </div>
+                            </div>
+                            
+                            <div class="building-wrapper">
+                                <div class="building-rooftop">
+                                    <div class="building-antenna"></div>
+                                </div>
+                                <div class="building-block housing-color" style="height: 280px;">
+                                     <div class="building-window-pattern housing-color"></div>
+                                </div>
+                                <div class="tooltip">
+                                    <div class="flex items-center space-x-1"><span class="h-2 w-2 rounded-full bg-yellow-400"></span><span>Category: Housing</span></div>
+                                    <span>Total Spent: $4100</span>
+                                </div>
+                            </div>
+                            
+                            <div class="building-wrapper">
+                                <div class="building-rooftop">
+                                    <div class="building-antenna"></div>
+                                </div>
+                                <div class="building-block debt-color" style="height: 100px;">
+                                     <div class="building-window-pattern debt-color"></div>
+                                </div>
+                                <div class="tooltip">
+                                    <div class="flex items-center space-x-1"><span class="h-2 w-2 rounded-full bg-gray-500"></span><span>Category: Debt</span></div>
+                                    <span>Total Debt: $1500</span>
+                                </div>
+                            </div>
+                            
+                        </div>
+                    </div>
+                `;
+            } else {
+                // Show logged-out content
+                loggedOutHeader.style.display = 'flex';
+                loggedInHeader.style.display = 'none';
+                
+                // Dynamically load the welcome message
+                mainContent.innerHTML = `
+                    <div class="w-full flex-grow flex flex-col items-center justify-center p-8 text-center">
+                        <h2 class="text-5xl md:text-6xl font-extrabold text-gray-100 mb-6 leading-tight">
+                            Welcome to FinCity
+                        </h2>
+                        <p class="text-lg md:text-xl text-gray-400 max-w-2xl">
+                            Login to start or sign up to start your financial journey.
+                        </p>
+                    </div>
+                `;
+            }
+        }
+
+        function showModal(type) {
+            if (type === 'login') {
+                modalTitle.textContent = "Log In";
+                nameField.style.display = 'none'; 
+            } else {
+                modalTitle.textContent = "Sign Up";
+                nameField.style.display = 'block'; 
+            }
+            modal.style.display = 'flex';
+        }
+
+        function closeModal() {
+            modal.style.display = 'none';
+            authForm.reset();
+        }
+
+        function logout() {
+            isLoggedIn = false;
+            userName = '';
+            renderApp();
+        }
+
+        // Handle form submission
+        authForm.addEventListener('submit', (event) => {
+            event.preventDefault();
+            const email = emailInput.value;
+            let name = nameInput.value;
+            const password = document.getElementById('password').value;
+            
+            if (modalTitle.textContent === "Sign Up") {
+                if (email && password && name) {
+                    userName = name;
+                    isLoggedIn = true;
+                    closeModal();
+                    renderApp();
+                } else {
+                    console.log("Please fill out all fields.");
+                }
+            } else { // Login
+                if (email && password) {
+                    const namePart = email.split('@')[0];
+                    userName = namePart.charAt(0).toUpperCase() + namePart.slice(1);
+                    isLoggedIn = true;
+                    closeModal();
+                    renderApp();
+                } else {
+                    console.log("Please enter both email and password.");
+                }
+            }
+        });
+
+        // Initial render
+        renderApp();
+    </script>
+</body>
+</html>

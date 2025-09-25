@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinCity Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Michroma&display.swap');
+
+        /* --- General Styles --- */
+        body {
+            font-family: 'Michroma', sans-serif;
+            background-image:
+                radial-gradient(1px 1px at 15% 15%, #fff, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 85% 20%, #fff, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 30% 10%, #fff, rgba(255, 255, 255, 0)),
+                radial-gradient(2px 2px at 50% 25%, #fff, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 70% 30%, #fff, rgba(255, 255, 255, 0)),
+                radial-gradient(2px 2px at 10% 28%, #fff, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 45% 22%, #fff, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 65% 18%, #fff, rgba(255, 255, 255, 0)),
+                radial-gradient(2px 2px at 25% 33%, #fff, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 95% 35%, #fff, rgba(255, 255, 255, 0)),
+                radial-gradient(2px 2px at 40% 5%, #fff, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 80% 25%, #fff, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 55% 10%, #fff, rgba(255, 255, 255, 0)),
+                radial-gradient(2px 2px at 20% 5%, #fff, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 60% 12%, #fff, rgba(255, 255, 255, 0)),
+                radial-gradient(2px 2px at 88% 5%, #fff, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 10% 5%, #fff, rgba(255, 255, 255, 0)),
+                radial-gradient(2px 2px at 90% 10%, #fff, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 75% 8%, #fff, rgba(255, 255, 255, 0)),
+                radial-gradient(2px 2px at 5% 18%, #fff, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 40% 18%, #fff, rgba(255, 255, 255, 0)),
+                radial-gradient(2px 2px at 60% 30%, #fff, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 70% 35%, #fff, rgba(255, 255, 255, 0)),
+                radial-gradient(2px 2px at 35% 28%, #fff, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 80% 2%, #fff, rgba(255, 255, 255, 0)),
+                radial-gradient(2px 2px at 15% 25%, #fff, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 95% 10%, #fff, rgba(255, 255, 255, 0)),
+                radial-gradient(2px 2px at 55% 35%, #fff, rgba(255, 255, 255, 0)),
+                linear-gradient(to bottom, #000033, #000000);
+            background-size: 100% 100%;
+            background-repeat: no-repeat;
+            color: #d1d5db;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* --- Main Visualization Container --- */
+        .scene-container {
+            display: flex;
+            align-items: flex-end; /* Align buildings to the bottom */
+            justify-content: center;
+            padding: 2rem;
+            flex-grow: 1;
+            width: 100%;
+            max-width: 1200px;
+            gap: 3rem; /* Adjusted spacing */
+            border-bottom: 1px solid rgba(100, 150, 255, 0.3); /* Glowing ground line */
+            position: relative;
+        }
+
+        .scene-container::before { /* Ground reflection */
+            content: '';
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            height: 100px;
+            background: linear-gradient(to bottom, rgba(100, 150, 255, 0.1), transparent);
+            -webkit-mask-image: linear-gradient(to bottom, black 50%, transparent 100%);
+            mask-image: linear-gradient(to bottom, black 50%, transparent 100%);
+        }
+        
+        /* --- Base Skyscraper Design --- */
+        .building-wrapper {
+            position: relative;
+            width: 90px; /* Made buildings bigger */
+            height: var(--height, 0px);
+            background-color: #081028;
+            background-image: 
+                linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255,255,255,0.05) 1px, transparent 1px),
+                linear-gradient(to top, var(--color-dark), #081028 50%);
+            background-size: 10px 10px, 10px 10px, 100% 100%;
+            border: 1px solid var(--color-base);
+            border-bottom: none;
+            transition: height 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+            box-shadow: 0 0 10px var(--color-dark), inset 0 0 5px rgba(0,0,0,0.5);
+        }
+        
+        .building-windows {
+            position: absolute;
+            inset: 0;
+            background-image: radial-gradient(circle at 1px 1px, #ffffff 1px, transparent 0);
+            background-size: 15px 15px; /* Spacing of windows */
+            animation: flicker 10s infinite linear alternate;
+            animation-delay: calc(var(--delay) * 0.5s);
+            mask-image: linear-gradient(to top, black, black 95%, transparent 100%);
+        }
+
+        @keyframes flicker {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 0.8; }
+        }
+
+        /* --- Universal Antenna --- */
+        .building-antenna {
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 4px;
+            height: 40px;
+            background: #4a5568;
+        }
+
+        .building-antenna::before { /* Blinking light */
+            content: '';
+            position: absolute;
+            top: -6px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 8px;
+            height: 8px;
+            background-color: var(--color-base); /* DYNAMIC COLOR */
+            border-radius: 50%;
+            box-shadow: 0 0 10px 2px var(--color-base); /* DYNAMIC GLOW */
+            animation: blink 2s infinite steps(1, end);
+            animation-delay: calc(var(--delay) * 0.2s);
+        }
+
+        /* --- Unique Building Tops --- */
+        .building-top {
+            position: absolute;
+            bottom: 100%;
+            left: 0;
+            width: 100%;
+            height: 40px;
+        }
+
+        /* Hide building top for spire design, as antenna is the top */
+        .design-spire .building-top { display: none; }
+        
+        .design-block { border-radius: 4px 4px 0 0; }
+        .design-block .building-top {
+            height: 10px;
+            background-color: #081028;
+            border: 1px solid var(--color-base);
+            border-bottom: none;
+            width: 80%;
+            left: 10%;
+        }
+        /* Position antenna on top of the block */
+        .design-block .building-antenna { bottom: calc(100% + 10px); }
+
+        /* Dome design instead of angled */
+        .design-dome .building-top {
+            height: 30px;
+            background: #081028;
+            border: 1px solid var(--color-base);
+            border-bottom: none;
+            border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+        }
+        .design-dome .building-antenna { bottom: calc(100% + 30px); }
+
+        .design-stepped .building-top::before, .design-stepped .building-top::after {
+            content: ''; position: absolute; bottom: 0;
+            background: #081028; border: 1px solid var(--color-base);
+            border-bottom: none; border-radius: 4px 4px 0 0;
+        }
+        .design-stepped .building-top::before { width: 70%; left: 15%; height: 20px; }
+        .design-stepped .building-top::after { width: 40%; left: 30%; height: 40px; }
+        .design-stepped .building-antenna { bottom: calc(100% + 40px); }
+        
+        .design-twin .building-top::before, .design-twin .building-top::after {
+            content: ''; position: absolute; bottom: 0;
+            width: 10px; height: 25px; background: #081028;
+            border: 1px solid var(--color-base); border-bottom:none;
+        }
+        .design-twin .building-top::before { left: 20%; }
+        .design-twin .building-top::after { right: 20%; }
+
+        @keyframes blink {
+            50% { opacity: 0; }
+        }
+
+        /* Hide tops for base-only buildings */
+        .building-wrapper.is-base .building-windows,
+        .building-wrapper.is-base .building-top,
+        .building-wrapper.is-base .building-antenna {
+            display: none;
+        }
+        
+        /* --- Labels --- */
+        .building-label {
+            position: absolute;
+            bottom: calc(100% + 55px); /* Position above antenna */
+            left: 50%;
+            background-color: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-size: 0.8rem;
+            white-space: nowrap;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            border: 1px solid var(--color-base);
+            z-index: 10;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateX(-50%) translateY(10px);
+            transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s;
+        }
+
+        .building-wrapper:hover .building-label {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(-50%) translateY(0);
+        }
+        
+        .building-wrapper.is-base .building-label {
+             bottom: calc(100% + 15px); /* Adjust label position for base */
+        }
+
+        /* --- Header Tooltip --- */
+        .header-tooltip {
+            position: absolute;
+            top: calc(100% + 15px);
+            left: 50%;
+            background-color: rgba(26, 31, 44, 0.95);
+            backdrop-filter: blur(8px);
+            border-radius: 8px;
+            padding: 1rem;
+            font-size: 0.9rem;
+            white-space: nowrap;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            z-index: 60;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateX(-50%) translateY(-10px);
+            pointer-events: none;
+            transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s;
+        }
+
+        header:hover .header-tooltip {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* --- Legend & Forms --- */
+        .legend {
+            background-color: rgba(26, 31, 44, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 1rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            width: 100%;
+        }
+
+        .legend-item { display: flex; align-items: center; margin-bottom: 0.75rem; }
+        .legend-color { width: 16px; height: 16px; border-radius: 50%; margin-right: 0.75rem; }
+    </style>
+</head>
+
+<body>
+    <header class="w-full p-4 md:px-8 bg-black bg-opacity-50 backdrop-blur-sm shadow-lg sticky top-0 z-50">
+        <div class="relative flex justify-between items-center w-full max-w-7xl mx-auto">
+            <h1 class="text-3xl font-extrabold text-gray-100">FinCity</h1>
+            <div class="flex items-center space-x-2">
+                <h1 id="user-greeting" class="text-xl font-bold text-gray-100">Welcome, {{ username }}</h1>
+            </div>
+            <nav>
+                <a href="/logout" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-full transition-colors">
+                    Logout
+                </a>
+            </nav>
+
+            <!-- Tooltip -->
+            <div class="header-tooltip">
+                <h4 class="font-bold text-lg text-white text-center">Financial Summary</h4>
+                <div class="text-left text-sm grid grid-cols-2 gap-x-4">
+                    <span>Total Savings:</span>
+                    <span id="tooltip-savings" class="font-bold text-green-400 text-right">$0.00</span>
+                    <span>Total Expenses:</span>
+                    <span id="tooltip-expenses" class="font-bold text-red-400 text-right">$0.00</span>
+                    <span>Net Balance:</span>
+                    <span id="tooltip-net" class="font-bold text-blue-400 text-right">$0.00</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="w-full flex-grow flex flex-col items-center justify-center p-8 text-center">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="mb-4 w-full max-w-xl">
+                {% for category, message in messages %}
+                <div class="p-3 rounded-lg {% if category == 'error' %}bg-red-500 text-white{% elif category == 'success' %}bg-green-500 text-white{% else %}bg-gray-500 text-white{% endif %}">
+                    {{ message }}
+                </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+        {% endwith %}
+
+        <div class="scene-container">
+            <!-- Buildings are populated by script -->
+        </div>
+            
+        <div class="flex flex-col md:flex-row gap-8 mt-12 w-full max-w-4xl">
+            <div class="legend md:w-1/2">
+                <h3 class="text-lg font-bold mb-2 text-gray-100">City Legend</h3>
+                <div class="legend-item"><span class="legend-color" style="background-color: #71d0ff;"></span><span>Savings</span></div>
+                <div class="legend-item"><span class="legend-color" style="background-color: #72E3A0;"></span><span>Groceries</span></div>
+                <div class="legend-item"><span class="legend-color" style="background-color: #E3605F;"></span><span>Transport</span></div>
+                <div class="legend-item"><span class="legend-color" style="background-color: #D071FF;"></span><span>Utilities</span></div>
+                <div class="legend-item"><span class="legend-color" style="background-color: #FFE45C;"></span><span>Housing</span></div>
+                 <div class="legend-item"><span class="legend-color" style="background-color: #f56565;"></span><span>Debt</span></div>
+            </div>
+            
+            <div class="p-6 bg-[#1a1f2c] rounded-lg shadow-lg md:w-1/2">
+                <h3 class="text-xl font-bold mb-4 text-gray-100">Upload Your Transactions</h3>
+                <p class="text-gray-400 mb-4">Click below to upload a CSV file with your bank statement data.</p>
+                <form action="/upload" method="post" enctype="multipart/form-data">
+                    <input type="file" id="csv-upload" name="csv_file" accept=".csv" class="hidden" onchange="this.form.submit()">
+                    <button type="button" onclick="document.getElementById('csv-upload').click()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-full transition-colors">
+                        Upload Bank Statement
+                    </button>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <footer class="w-full text-center text-xs mt-auto py-4 text-gray-600">
+        <span>©️ 2024 FinCity. All rights reserved.</span> |
+        <a href="#" class="hover:underline">Privacy Policy</a> |
+        <a href="#" class="hover:underline">Terms of Service</a>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- DATA HANDLING ---
+            let totalsData = {};
+            try {
+                totalsData = JSON.parse('{{ category_totals | tojson | safe }}');
+            } catch (e) {
+                console.warn("Could not parse backend data. Using mock data for display.");
+            }
+
+            if (Object.keys(totalsData).length === 0) {
+                totalsData = {
+                    "Savings": 4500.75,
+                    "Groceries": -1100.50,
+                    "Transport": 0,
+                    "Utilities": -220.25,
+                    "Housing": -1800.00,
+                    "Debt": -500.00
+                };
+            }
+
+            // --- SCALING LOGIC ---
+            const expenseValues = Object.entries(totalsData)
+                .filter(([key, value]) => key !== 'Savings') // Exclude Savings for this calculation
+                .map(([key, value]) => Math.abs(value));
+
+            const maxExpenseValue = Math.max(...expenseValues) || 1; // Find the biggest expense
+            const maxBuildingHeight = 500; // Increased max height for more presence
+
+            const buildingData = [
+                { id: 'savings', name: 'Savings', value: totalsData.Savings, color: { base: '#71d0ff', dark: '#2a7094' }, design: 'spire' },
+                { id: 'groceries', name: 'Groceries', value: totalsData.Groceries, color: { base: '#72E3A0', dark: '#2e8a57' }, design: 'stepped' },
+                { id: 'transport', name: 'Transport', value: totalsData.Transport, color: { base: '#E3605F', dark: '#8f3d3c' }, design: 'dome' },
+                { id: 'utilities', name: 'Utilities', value: totalsData.Utilities, color: { base: '#D071FF', dark: '#7c4499' }, design: 'twin' },
+                { id: 'housing', name: 'Housing', value: totalsData.Housing, color: { base: '#FFE45C', dark: '#998637' }, design: 'block' },
+                { id: 'debt', name: 'Debt', value: totalsData.Debt, color: { base: '#f56565', dark: '#c53030' }, design: 'spire' }
+            ];
+
+            const container = document.querySelector('.scene-container');
+
+            buildingData.forEach((data, index) => {
+                const value = data.value || 0;
+                const isBase = value === 0;
+                let height;
+
+                if (isBase) {
+                    height = 5;
+                } else {
+                    const calculatedHeight = (Math.abs(value) / maxExpenseValue) * maxBuildingHeight;
+                    height = data.name === 'Savings' ? Math.min(calculatedHeight, maxBuildingHeight) : calculatedHeight;
+                }
+                
+                let labelPrefix = 'Total Spent';
+                if (data.name === 'Savings') labelPrefix = 'Total Saved';
+                if (data.name === 'Debt') labelPrefix = 'Total Debt';
+                
+                const labelValue = Math.abs(value).toFixed(2);
+                
+                const buildingHTML = `
+                    <div class="building-wrapper ${isBase ? 'is-base' : ''} design-${data.design}" id="${data.id}-building" style="
+                        --height: ${height < 5 && !isBase ? 5 : height}px;
+                        --color-base: ${data.color.base};
+                        --color-dark: ${data.color.dark};
+                        --delay: ${index};
+                    ">
+                        <div class="building-windows"></div>
+                        <div class="building-top"></div>
+                        <div class="building-antenna"></div>
+                        <div class="building-label">
+                            <span>${data.name}</span>
+                            <span class="font-bold">${labelPrefix}: $${labelValue}</span>
+                        </div>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', buildingHTML);
+            });
+
+            // --- Calculate and Display Header Tooltip Info ---
+            const totalSavings = Math.abs(totalsData.Savings || 0);
+            const totalExpenses = Object.entries(totalsData)
+                .filter(([key, value]) => key !== 'Savings' && value < 0)
+                .reduce((sum, [key, value]) => sum + Math.abs(value), 0);
+            const netBalance = totalSavings - totalExpenses;
+
+            document.getElementById('tooltip-savings').textContent = `$${totalSavings.toFixed(2)}`;
+            document.getElementById('tooltip-expenses').textContent = `$${totalExpenses.toFixed(2)}`;
+            
+            const netBalanceEl = document.getElementById('tooltip-net');
+            netBalanceEl.textContent = `$${netBalance.toFixed(2)}`;
+            netBalanceEl.classList.remove('text-blue-400', 'text-red-400', 'text-green-400');
+            if (netBalance >= 0) {
+                netBalanceEl.classList.add('text-green-400');
+            } else {
+                netBalanceEl.classList.add('text-red-400');
+            }
+        });
+    </script>
+
+</body>
+</html>
+
